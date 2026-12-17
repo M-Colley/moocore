@@ -2,7 +2,7 @@ name: CodSpeed
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/moocore-codspeed-fork-proof]
     paths:
       - '.github/workflows/codspeed.yml'
       - 'c/**'
