@@ -1930,7 +1930,7 @@ def eaf(
         )
 
     # The C code expects points within a set to be contiguous.
-    points = points[np.argsort(sets, kind="stable")]
+    points = points[sets.argsort(stable=True)]
     _, cumsizes = np.unique(sets, return_counts=True)
     nsets = len(cumsizes)
     np.cumsum(cumsizes, out=cumsizes)

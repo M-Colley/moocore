@@ -1,5 +1,6 @@
 # ruff: noqa: D100
 import numpy as np
+import pytest
 from numpy.testing import (
     assert_array_equal,
 )
@@ -78,11 +79,32 @@ def test_bug38():
     assert_array_equal(moocore.is_nondominated(x, maximise=True), [False, True])
 
 
-def test_eaf_sets_not_contiguous():
+@pytest.mark.parametrize(
+    "points, sets",
+    [
+        ([[1, 4], [3, 3], [4, 1], [2, 2]], [1, 2, 1, 2]),
+        ([[7, 2], [4, 6], [8, 1], [3, 8], [1, 9], [5, 4]], [3, 2, 1, 2, 3, 1]),
+        (
+            [[8, 1, 7], [6, 5, 5], [4, 9, 1], [6, 6, 1], [3, 6, 4], [2, 5, 6]],
+            [2, 2, 1, 2, 1, 1],
+        ),
+    ],
+)
+def test_sets_not_contiguous(points, sets):
     """eaf() assumed that the rows of each set were contiguous."""
-    x = moocore.get_dataset("input1.dat")
-    order = np.random.default_rng(42).permutation(len(x))
-    assert_array_equal(
-        moocore.eaf(x[order, :-1], x[order, -1]),
-        moocore.eaf(x[:, :-1], x[:, -1]),
+    points, sets = np.array(points), np.array(sets)
+    order = sets.argsort(stable=True)
+    grouped = points[order], sets[order]
+    ref = np.full(points.shape[1], 10)
+
+    assert_array_equal(moocore.eaf(points, sets), moocore.eaf(*grouped))
+
+    res = moocore.vorob_t(points, sets, ref=ref)
+    expected = moocore.vorob_t(*grouped, ref=ref)
+    assert res.threshold == expected.threshold
+    assert res.avg_hyp == pytest.approx(expected.avg_hyp)
+    assert_array_equal(res.ve, expected.ve)
+
+    assert moocore.vorob_dev(points, sets, ref=ref) == pytest.approx(
+        moocore.vorob_dev(*grouped, ref=ref)
     )
